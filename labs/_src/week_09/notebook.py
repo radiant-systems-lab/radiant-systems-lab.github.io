@@ -309,6 +309,24 @@ def _(mo):
                               color: #333; font-style: italic; }
           .w9-score { display: inline-block; background: #fff3cc; border: 1px solid #f2dfaa;
                       border-radius: 8px; padding: 3px 11px; font-weight: 800; color: #62490a; }
+
+          /* Reading width. Marimo gives a cell the full 1110px column, which runs the
+             prose to about 170 characters a line and stretches the tables into mostly
+             empty space. Running text gets a sane measure; the designed blocks below
+             opt back out because they lay themselves out.
+             Markdown paragraphs are span.paragraph inside span.markdown, not <p>, so
+             both have to be named here. Radio and slider labels live in each widget's
+             shadow root and cannot be reached from this stylesheet at all. */
+          #App .marimo-cell .output.block .paragraph,
+          #App .marimo-cell .output.block .markdown ul,
+          #App .marimo-cell .output.block .markdown ol,
+          #App .marimo-cell .output.block p,
+          #App .marimo-cell .output.block li { max-width: 760px; }
+          .w9-hero p, .w9-split p, .w9-split li, .w9-aside li, .w9-question p,
+          .w9-report .v, .w9-stat .why, .w9-bar .t, .w9-flow .step p,
+          table.w9-table td, table.w9-table th { max-width: none !important; }
+          #App table.w9-table, #App .w9-question, #App .w9-report, #App .w9-split,
+          #App .w9-bars, #App .w9-grid, #App .w9-flow, #App .w9-matwrap { max-width: 880px; }
         </style>
         """
     )
@@ -423,30 +441,25 @@ def _(mo):
 def _(mo):
     mo.md(
         r"""
-    Two of the three numbers are wrong: 120 MB against the 40 you are allowed, and 85 ms
-    against 45. The third one, the accuracy, is fine and simply has to stay that way.
+    Start with the 40 MB. It is the only one of the three you can sort out without leaving
+    your desk.
 
-    Only one of the three can be settled on paper, so start with that one.
+    Open the model up and what you have is a long list of numbers. About thirty million of
+    them. Each one is a weight, and each one got its value during training.
 
-    A model is a list of numbers. Each number is a weight, and the model learned its value
-    during training. The size of the file is just how many weights there are, times how
-    much room each one takes.
+    Every number has to be written down somehow. The usual way is a format called FP32,
+    which spends 4 bytes on each weight. Thirty million weights at 4 bytes each is 120 MB,
+    and almost all of your 120 MB is exactly that. The file is mostly just the weights.
 
-    Your doorbell model has about 30 million weights, stored in a format called FP32, which
-    uses 4 bytes for every weight.
+    FP32 is not the only way to write a number down. FP16 uses 2 bytes for the same weight.
+    INT8 uses one. INT4 uses half. Same model, same thirty million weights, written in a
+    shorter hand.
 
-    So: 30 million weights, 4 bytes each, which comes to 120 MB. That is where the number
-    on the first page came from.
+    Shorter hand loses detail, though. A weight of 0.7183 comes back as 0.72, and you have
+    to decide whether you can live with that. Part 4 is where you find out. Today the only
+    question is how much room it saves.
 
-    They do not have to stay in FP32. There are shorter ways to write a number down. FP16
-    uses 2 bytes, INT8 uses 1 byte, and INT4 uses half a byte. The model keeps its shape
-    and keeps every weight it had. Each weight is simply written in fewer bits, so the file
-    gets smaller.
-
-    Fewer bits cannot hold as much detail, so some weights come back slightly changed when
-    you read them. Part 4 is about how much that costs you. For now, just the sizes.
-
-    Before you work out how much smaller, make a guess.
+    Have a guess before you drag anything.
     """
     )
     return
@@ -844,19 +857,16 @@ def _(LAB_CSS, mo):
 def _(mo):
     mo.md(
         r"""
-    Fifty-eight of the eighty-five milliseconds are the layers. The remaining 27 belong to
-    the camera, the copying and the output, and not one of the four methods in this lab can
-    reach them.
+    Fifty-eight of the eighty-five milliseconds are the layers. The other 27 go on the
+    camera, the copying and the output, and nothing in this lab can touch them.
 
-    That quietly rewrites your job. The brief asked for a model 1.9 times faster, which
-    sounded like a bad week. What it actually needs is the layers running **3.2 times**
-    faster, because taking 27 off the 45 you are allowed leaves 18 ms for the layers, and
-    58 down to 18 is a factor of 3.2.
+    So you are not looking for a model 1.9 times faster. You are looking for layers
+    **3.2 times** faster. Take the 27 off the 45 you are allowed and the layers have 18 ms
+    to work in, and 58 down to 18 is 3.2.
 
-    Suppose the timer had come back the other way round, with the layers at 20 ms and 65 ms
-    spent on the camera and the copying. No amount of compression would have got you under
-    45 ms, and the correct move on Monday would have been to leave the model alone and go
-    and have a conversation with whoever wrote the camera driver.
+    It could easily have gone the other way. Had the layers come back at 20 ms and the
+    camera at 65, no amount of compression would have reached 45 ms, and the thing to fix
+    would have been the camera path.
     """
     )
     return
@@ -916,10 +926,9 @@ def _(mo):
     small model handling one frame at a time tends to be memory-bound, because each weight
     is fetched, used once or twice, and thrown away again.
 
-    Somebody profiles the doorbell's 58 ms and finds the arithmetic units idle more often
-    than not. **The layers are memory-bound**, so bytes are the currency you are short of.
-    Hold on to that when you pick a method in Part 8, because two of the four methods pay
-    in bytes and two of them do not.
+    On the doorbell, the arithmetic units sit idle more often than not. **The layers are
+    memory-bound.** They are short of bytes, not of sums, and that rules out two of the
+    four methods you are about to learn.
     """
     )
     return
@@ -935,10 +944,9 @@ def _(mo):
 def _(mo):
     mo.md(
         r"""
-    All four methods work by changing the weights, so it is worth a minute to watch what
-    one changed weight does to an answer. The smallest honest example is a single neuron
-    with two inputs and no activation function: multiply each input by its weight, add them
-    together, add a bias.
+    All four methods work by changing the weights, so watch what one changed weight does
+    to an answer. Take a single neuron with two inputs and no activation function: multiply
+    each input by its weight, add them together, add a bias.
 
     Feed it 2 and 1, with weights of 3 and -1 and a bias of 1.
 
@@ -948,10 +956,9 @@ def _(mo):
 
     $$y = (3)(2) + (0)(1) + 1 = 7$$
 
-    Six became seven. The network still has the same shape, the same two inputs, the same
-    diagram on the whiteboard, and it answers differently. You did not repackage a model,
-    you built a slightly different one, and every method in this lab does the same thing.
-    Your job for the rest of the afternoon is keeping that difference too small to matter.
+    Six became seven. Same shape, same two inputs, same diagram on the whiteboard, and a
+    different answer out of the end. Every method in this lab changes the model's answers
+    like that, and the job is keeping the change small enough not to matter.
     """
     )
     return
@@ -968,13 +975,12 @@ def _(mo):
 
     $$L = (\hat{y} - y)^2$$
 
-    Squaring earns its place twice. It stops a miss high cancelling a miss low, and it
-    punishes large errors far more than small ones, so being out by 2 scores four times
-    worse than being out by 1.
+    Squaring does two useful things. A miss high no longer cancels a miss low, and big
+    misses hurt much more than small ones: being out by 2 scores four times worse than
+    being out by 1.
 
-    The score is called the loss, and it fixes nothing by itself. An optimizer is what
-    changes the weights to bring it down. One tells you how bad things are, the other does
-    something about it.
+    That score is called the loss. It fixes nothing on its own, it only reports. The
+    optimizer is what reads it and moves the weights.
     """
     )
     return
@@ -1014,16 +1020,15 @@ def _(mo):
     the loss fell from 1 to 0.04 because the weights that remained were nudged until they
     covered for it.
 
-    Fine-tuning is what makes the other three methods survivable, and people get two things
-    wrong about it often enough to be worth heading off. It is not a special repair
-    algorithm: it is ordinary training, the same loss and the same optimizer and the same
-    loop, differing only in where it starts from. And it has nothing to do with the loss
-    being low already. You usually fine-tune because the loss has just jumped, which is
-    exactly the situation you are in.
+    That is fine-tuning, and it is what makes the other three methods survivable. Two
+    things get said about it that are wrong. It is not a special repair algorithm: it is
+    ordinary training, the same loss and the same optimizer and the same loop, started from
+    the weights you already have. And it is not something you do once the loss is low. You
+    do it when the loss has just jumped, which is the situation you are in now.
 
-    Here is a version you can finish in your head. Two inputs, 2 and 3. Two weights, 0.5
-    and 0.2. The right answer is 1.6, and trained it is exactly right, since
-    $0.5(2) + 0.2(3)$ comes to 1.6 and the loss is zero.
+    Try one you can finish in your head. Two inputs, 2 and 3. Two weights, 0.5 and 0.2. The
+    right answer is 1.6, and trained it is exactly right, since $0.5(2) + 0.2(3)$ comes to
+    1.6 and the loss is zero.
 
     Prune the second weight and the prediction falls to 1.0, which puts the loss at
     $(1.0 - 1.6)^2 = 0.36$.
@@ -1252,8 +1257,9 @@ def _(mo):
         r"""
     ### Where it starts to hurt
 
-    Those four weights were chosen to behave. Real ones are not tidy multiples of anything,
-    and there are only so many codes to go round.
+    Those four weights were exact multiples of the scale, which is why they survived. Real
+    weights are not tidy multiples of anything, and there are only so many codes to go
+    round.
 
     A signed 4-bit number gives you 16 codes, from -8 to 7, and that is the lot. Two
     different things can go wrong with them, and they go wrong in very different ways. A
@@ -1534,9 +1540,9 @@ def _(mo):
     now you have enough to see why.
 
     Storing a weight in a format is not the same as computing with it. Convert to INT4 on a
-    chip with no INT4 arithmetic and the runtime will cheerfully load your small weights,
-    widen each one back out to something it can multiply, and then do the arithmetic it
-    always did. You get the small file and pay for the widening on top.
+    chip with no INT4 arithmetic and the runtime loads your small weights, widens every one
+    of them back into a format it can multiply, and then does the arithmetic it always did.
+    You get the small file and pay for the widening on top.
 
     So before promising anyone a speedup, there are four things to go and check. Whether
     the device has fast INT8 or INT4 or FP16 arithmetic at all. Whether it supports those
@@ -1773,10 +1779,10 @@ def _(mo):
     Deleting in blocks is the alternative. Remove a whole output channel, or a whole
     column, and the grid genuinely shrinks: a 3 by 3 becomes a 3 by 2. No positions to
     store, no special kernel to hunt down, just an ordinary dense layer with smaller
-    numbers in its shape. Structured pruning costs you more accuracy for the same weights
-    removed, because you are forced to throw away useful weights that happened to live in a
-    channel you were deleting, and you are buying regularity with that accuracy. Regularity
-    is the part that turns into speed.
+    numbers in its shape. Structured pruning costs you more accuracy for the same number
+    of weights removed, because a channel you delete will contain useful weights along with
+    the dead ones. What you get for that accuracy is a layer the hardware can simply run
+    faster.
 
     Between the two sits a compromise that modern accelerators support directly. In every
     group of four weights, keep exactly two:
@@ -1786,7 +1792,7 @@ def _(mo):
     Half the weights are gone and the pattern is fixed and local, so the hardware knows in
     advance where to look. You get some of the freedom of unstructured pruning with some of
     the speed of structured. It only pays if your chip and your library actually implement
-    it, which is a documentation question rather than a hopeful one.
+    the pattern, so check the documentation before you count on it.
     """
     )
     return
@@ -2035,16 +2041,15 @@ def _(mo):
 def _(mo):
     mo.md(
         r"""
-    The first three methods all took your trained model and damaged it carefully. The
-    fourth abandons it and builds a new, smaller model that is trained to behave like the
-    old one.
+    The first three methods all kept your trained model and altered it. The fourth throws it
+    away and builds a new, smaller model trained to behave like the old one.
 
     The big model becomes the teacher and the small one the student. You run your training
     images through the teacher, collect what it says about each, and train the student to
     say the same things. Then you throw the teacher away and ship the student on its own.
 
-    Why that beats simply training the small model on the labels is the part worth getting
-    straight, and the answer is that the teacher tells the student more than the labels do.
+    That beats training the small model on the labels directly, because the teacher tells
+    the student more than a label can.
 
     A label on a photograph of a cat says cat. One piece of information, and silence about
     everything else.
@@ -2097,7 +2102,7 @@ def _(mo):
 
     $$p_i = \frac{e^{z_i / T}}{\sum_j e^{z_j / T}}$$
 
-    Push it far enough and you will break it, so go and find out where.
+    Push it too far and it stops working. Find out where that is.
     """
     )
     return
@@ -2203,7 +2208,7 @@ def _(mo, temp_probs, temp_t, temp_val, top_prob, wrong_ratio):
             f"{temp_probs[1]:.3f} and {temp_probs[2]:.3f}.\n\nThe dog against fox ratio is "
             f"still {wrong_ratio:.2f}, so the shape of the teacher's opinion has survived "
             "while all three numbers have grown large enough for the student to take "
-            "seriously.\n\nKeep going up and you will break it."
+            "seriously.\n\nKeep going up to find where it stops working."
         )
     mo.callout(mo.md(_msg), kind="info")
     return
@@ -2234,14 +2239,14 @@ def _(mo):
     different from the others. Quantization and pruning are afternoon jobs you do to a
     finished model. Distillation is a full training run with the teacher loaded the whole
     time to answer questions, plus enough data to train on, so you pay once and heavily, up
-    front. What comes back is a cheaper model on every inference from then until the
-    product dies. A doorbell chewing through frames all day repays that quickly. Something
-    serving ten requests a week never does.
+    front. What you get back is a cheaper model on every single frame after that. A doorbell
+    running all day repays it quickly. Something answering ten requests a week never will.
 
-    And it can still fail. A student that is simply too small cannot absorb what the
-    teacher knows however well you train it, the teacher's errors transfer without
-    complaint, and if the data you distil on looks nothing like what the doorbell sees at
-    night then you have taught the student to imitate the teacher on the wrong pictures.
+    It can still fail, in three ways. A student that is too small cannot hold what the
+    teacher knows, however well you train it. The teacher's mistakes get copied along with
+    everything else. And if you distil on pictures that look nothing like what the doorbell
+    sees at night, you have taught the student to imitate the teacher on the wrong
+    pictures.
     """
     )
     return
@@ -2296,8 +2301,8 @@ def _(mo):
 def _(mo):
     mo.md(
         r"""
-    Four methods, four different kinds of waste, which is why nobody can tell you which one
-    is best without first knowing what is wrong with your model.
+    The four methods go after four different kinds of waste, so which one is best depends
+    entirely on which kind you have.
     """
     )
     return
@@ -2525,9 +2530,9 @@ def _(mo):
 
     The honest way to write a stacked plan is as a sequence with a measurement after every
     step. Measure the baseline on the device. Change one thing. Fine-tune if that change
-    cost you quality. Measure again the same way. And if you have hit the targets, stop,
-    because hitting the requirement is a finish line rather than a starting point for more
-    compression, and that last step is the one engineers skip.
+    cost you quality. Measure again the same way. Then stop, once you have hit the targets.
+    That last step sounds obvious and gets missed constantly. The requirement is a finish
+    line, not a starting point for more compression.
     """
     )
     return
@@ -2585,12 +2590,12 @@ def _(mo):
 
     You can change the structure of a model, by removing weights or reshaping a layer or
     training something smaller from scratch. You can change the precision, writing the same
-    numbers in fewer bits. And neither of those becomes a speedup until the hardware you
-    are shipping on agrees that it has.
+    numbers in fewer bits. Neither of those becomes a speedup unless the chip you ship on can
+    actually take advantage of it.
 
-    Which makes compression a measured trade rather than a conversion step at the end of a
-    project, and the only way to know where you stand in that trade is to measure the thing
-    you are about to ship, on the device you are shipping it on.
+    So compression is not a conversion step you bolt on at the end of a project. It is a
+    trade, and you only know what you traded by measuring the model you are about to ship,
+    on the device you are shipping it on.
     """
     )
     return
