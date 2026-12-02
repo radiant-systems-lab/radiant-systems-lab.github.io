@@ -441,56 +441,67 @@ def _(mo):
 def _(mo):
     mo.md(
         r"""
-    Start with the 40 MB. It is the only one of the three you can sort out without leaving
-    your desk.
+    ### What is in the model file
 
-    ### What is actually in that file
+    The camera gives the model a grid of pixel brightness numbers. The model multiplies
+    these numbers by weights and adds the results together. A weight controls how much an
+    input contributes to that sum. Training adjusts the weights until the model gives
+    useful answers.
 
-    When the camera takes a frame, it hands the model a grid of numbers, one per pixel,
-    each saying how bright that pixel is. The model has to turn the whole grid into a
-    single answer: person, or no person.
+    The results pass through more layers, with more multiplications and sums, until one
+    number comes out. For the doorbell, a high number means the model thinks there is a
+    person in the frame.
 
-    It does that by multiplying. Every pixel gets multiplied by some number, the results
-    are added up, that total gets multiplied by more numbers in the next layer, and so on
-    until one number comes out of the end. A high number means person.
+    The weights are the learned model. The file stores them, along with information about
+    how the layers connect.
 
-    Those multipliers are the weights, and they are the entire model. Training was the
-    search for good values to put in them. Once training stops, nothing is left but the
-    numbers it found, sitting in a file, waiting for the next frame to multiply.
+    Say the model has about 30 million weights. In a fully connected layer, every input
+    connects to every output, and each connection needs a weight. A layer with 1,000 inputs
+    and 1,000 outputs needs 1,000 x 1,000 = 1,000,000 weights. Several large layers can add
+    up to tens of millions.
 
-    Thirty million of them sounds like a lot for one yes-or-no answer. The count comes from
-    the layers, because every input in a layer connects to every output, so a single layer
-    with a thousand of each already needs a thousand times a thousand weights.
+    ### How much space a weight takes
 
-    ### What a number costs to write down
+    A computer stores numbers using bits. A bit is a single 0 or 1. Eight bits make one
+    byte.
 
-    A weight is a value like 0.7183, and a computer stores it as bits. A bit is one switch
-    that is either on or off, nothing more.
+    With 32 bits, there are $2^{32}$ possible bit patterns, about 4.29 billion. A number format
+    sets the rules for reading those patterns as values. FP32 uses 32 bits to represent
+    positive and negative numbers across a wide range, including small fractions.
 
-    Give a weight 32 switches and there are about four billion on-off patterns to choose
-    from, which is plenty to record 0.7183 and a huge range of values around it. Thirty-two
-    switches is 4 bytes, and that arrangement has a name, FP32. It is what training hands
-    you by default.
+    Suppose each weight is stored in FP32. Each one takes 4 bytes:
 
-    Thirty million weights at 4 bytes each is 120 MB, and that is your file. Almost all of
-    it is weights, plus a little bookkeeping about how the layers are wired together.
+    $$30{,}000{,}000 \text{ weights} \times 4 \text{ bytes} = 120{,}000{,}000
+    \text{ bytes} = 120 \text{ MB}$$
 
-    ### Spending fewer switches
+    Here, MB means one million bytes. This calculation counts the weights. The file also
+    needs a little space for details such as how the layers connect.
 
-    Nothing says a weight has to have 32 switches. Give it 16 and the format is called
-    FP16, which is 2 bytes. Give it 8 and you have INT8, one byte. Give it 4 and you have
-    INT4, half a byte.
+    ### Storing each weight in fewer bits
 
-    Same model either way. Same thirty million weights, same multiplications, same wiring.
-    Each weight is simply recorded using fewer switches.
+    The layers and the number of weights can stay exactly as they are while each weight
+    uses fewer bits:
 
-    Fewer switches means fewer values you can tell apart. Eight of them gives you 256
-    values and no more, so 0.7183 has to be rounded to whichever of those 256 sits nearest,
-    which might be 0.72. Your weight has changed, and the model's answers change with it.
-    Part 4 is where you find out by how much.
+    - FP32 uses 32 bits, or 4 bytes per weight.
+    - FP16 uses 16 bits, or 2 bytes per weight.
+    - INT8 uses 8 bits, or 1 byte per weight.
+    - INT4 uses 4 bits, or half a byte per weight, with two weights packed into each byte.
 
-    Today the only question is how much room this saves. Have a guess before you drag
-    anything.
+    FP16 stores floating-point values. INT8 and INT4 store integers, which get converted
+    back into weight values using a number called a scale.
+
+    Eight bits give 256 distinct bit patterns. Four bits give just 16. With fewer patterns
+    available, not every value FP32 can represent survives.
+
+    Take a weight of 0.7183. To store it in INT8 with a scale of 0.01, divide by 0.01 and
+    round to the nearest whole number:
+
+    $$0.7183 \div 0.01 = 71.83 \rightarrow 72$$
+
+    Reading it back gives $72 \times 0.01 = 0.72$. The original 0.7183 is gone. Every
+    multiplication now uses the changed weight, which can change the model's answer.
+
+    Before working out the sizes, make a guess.
     """
     )
     return
@@ -829,6 +840,16 @@ def _(mo):
     You cannot shorten 85 ms until you know what the doorbell is doing with it, so before
     touching the model again, somebody wraps a timer around each stage and runs a thousand
     frames through the real chip.
+
+    Two words in the results need saying first. Inside the doorbell there is a general
+    purpose processor that runs the ordinary code, and next to it a second, smaller piece
+    of hardware built only for multiplying a lot of numbers at once. That second piece is
+    the **accelerator**, and the layers run on it. The parts of it that do the actual
+    multiplying are the **arithmetic units**.
+
+    The accelerator cannot see the frame where the camera left it, so the frame has to be
+    copied across to memory the accelerator can read. Copying takes time, and it is time
+    nothing in this lab can shorten.
     """
     )
     return
