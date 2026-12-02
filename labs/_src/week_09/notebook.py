@@ -356,8 +356,8 @@ def _(mo):
             to every customer who already bought one.</p>
             <p>And notice that the model is not broken. It is a good model on a small
             machine. In Week 7 and Week 8 the problem was the data, and you fixed it. This
-            is a different problem, and it usually turns up last, often in the week before
-            launch, in front of somebody who has already promised a date.</p>
+            one is not about the data at all, and it is usually the last thing anybody
+            thinks to check.</p>
             <p>There are four ways to make a model cheaper to run:</p>
             <ul>
               <li>write each of its numbers using fewer bits</li>
@@ -365,23 +365,25 @@ def _(mo):
               <li>swap one big grid of numbers for two small ones</li>
               <li>train a smaller model to copy this one</li>
             </ul>
-            <p>You will try all four today, on numbers small enough to work out in your
-            head. Each one has a trap in it, and the traps only show up when the numbers are
-            small enough to see.</p>
-            <p>The lab goes in the order you would really work in, cheapest first. So the
-            first thing you try will work. The file drops from 120 MB to 30 MB before
-            lunch. And the doorbell stays exactly as slow as it was yesterday. Most of
-            today happens after that.</p>
+            <p>You will try all four today on numbers small enough to work out in your
+            head. That is the point of keeping them small: at this size you can see exactly
+            what each method costs you, and each one costs more than it first appears
+            to.</p>
+            <p>The lab runs in the order you would really work in, least effort first. So
+            the first thing you try does work. It takes the file from 120 MB to 30 MB and
+            it needs no retraining. And the doorbell stays exactly as slow as it was
+            before. Everything after Part 1 is about that second number.</p>
           </div>
           <aside class="w9-aside">
             <h4>By the end you can</h4>
             <ol>
               <li>Work out how big a model is from its weights and its format.</li>
               <li>Say why a smaller model is not automatically a faster one.</li>
-              <li>Shrink a weight by hand, and say which of the two errors you hit.</li>
+              <li>Shrink a weight by hand, and say whether the error came from rounding
+              or from capping.</li>
               <li>Delete weights from a grid and work out what that really saved.</li>
-              <li>Pick a size for a split layer, and spot the size that saves
-              nothing.</li>
+              <li>Split one layer into two, and find the setting that saves nothing at
+              all.</li>
               <li>Say what a big model's unsure answers teach a small one.</li>
               <li>Pick a method for a real device, and say what you would measure.</li>
             </ol>
@@ -421,23 +423,28 @@ def _(mo):
 def _(mo):
     mo.md(
         r"""
-    You have three things to fix, and only one of them can be worked out on paper. Start
-    with that one.
+    Two of the three numbers are wrong: 120 MB against the 40 you are allowed, and 85 ms
+    against 45. The third one, the accuracy, is fine and simply has to stay that way.
+
+    Only one of the three can be settled on paper, so start with that one.
 
     A model is a list of numbers. Each number is a weight, and the model learned its value
     during training. The size of the file is just how many weights there are, times how
     much room each one takes.
 
-    Your doorbell model has about 30 million weights. Training wrote them in the normal
-    format, called FP32, which uses 4 bytes per weight.
+    Your doorbell model has about 30 million weights, stored in a format called FP32, which
+    uses 4 bytes for every weight.
 
     So: 30 million weights, 4 bytes each, which comes to 120 MB. That is where the number
     on the first page came from.
 
     They do not have to stay in FP32. There are shorter ways to write a number down. FP16
-    uses 2 bytes, INT8 uses 1 byte, and INT4 uses half a byte. The model does not change
-    and the weights do not move. You write the same numbers in a shorter form, and the file
+    uses 2 bytes, INT8 uses 1 byte, and INT4 uses half a byte. The model keeps its shape
+    and keeps every weight it had. Each weight is simply written in fewer bits, so the file
     gets smaller.
+
+    Fewer bits cannot hold as much detail, so some weights come back slightly changed when
+    you read them. Part 4 is about how much that costs you. For now, just the sizes.
 
     Before you work out how much smaller, make a guess.
     """
