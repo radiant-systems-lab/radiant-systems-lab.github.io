@@ -185,6 +185,12 @@ def _(mo):
           .w9-split > .body p { margin: 0 0 12px; color: #2f2f2f;
                                 font-size: 1rem; line-height: 1.7; }
           .w9-split > .body p:last-child { margin-bottom: 0; }
+          .w9-split > .body ul { margin: 0 0 12px; padding-left: 24px;
+                                 list-style: disc outside; }
+          .w9-split > .body li { color: #2f2f2f; font-size: 1rem; line-height: 1.7;
+                                 margin-bottom: 4px; }
+          .w9-split > .body li:last-child { margin-bottom: 0; }
+          .w9-split > .body li::marker { color: #6a5314; }
           .w9-split code { background: #f4f4f4; padding: 1px 5px; border-radius: 4px;
                            font-size: .88rem; }
 
@@ -317,12 +323,15 @@ def _(mo):
         <div class="w9-hero">
           <p class="w9-eyebrow">CSC/EE 8001 &middot; Week 9</p>
           <h1>Too Big for the Doorbell</h1>
-          <p class="sub">After two weeks of work on the data, your model finally sees a
-          person at night in the rain. It gets them 92 times out of 100.<br><br>
-          Then you load it onto the doorbell. The doorbell is a chip in a plastic box on
-          somebody's porch, with room for <code>40 MB</code> and 45 milliseconds to make up
-          its mind before the visitor has walked out of frame. Your model is
-          <code>120 MB</code> and thinks for <code>85 ms</code>.</p>
+          <p class="sub">Picture a doorbell. Somebody walks up to a front door, and the
+          little camera has to work out whether that is a person or next door's cat.<br><br>
+          The thinking does not happen in a data centre. It happens inside the doorbell: a
+          small chip in a plastic box, screwed to a wall outside, running off the house
+          wiring. That chip has room for a model of <code>40 MB</code>, and it gets
+          <code>45 ms</code> to make up its mind before the visitor has walked out of
+          shot.<br><br>
+          Your model is good. It spots a person at night in the rain 92 times out of 100.
+          It is also <code>120 MB</code>, and it takes <code>85 ms</code>.</p>
           <div class="w9-chips">
             <span class="w9-chip">Write the numbers smaller</span>
             <span class="w9-chip">Delete the idle ones</span>
@@ -343,34 +352,38 @@ def _(mo):
         <h2>Before we start</h2>
         <div class="w9-split">
           <div class="body">
-            <p>Nobody is going to send every customer a bigger doorbell. The model is the
-            thing that has to change, and there is nothing wrong with the model. It is a
-            good model on a small machine, which is a different complaint entirely and a
-            much more common way for a project to end.</p>
-            <p>You can do four things to a model to make it cheaper to run. You can write
-            each of its numbers in fewer bits. You can delete the numbers that were not
-            earning their place. You can take one big grid of numbers and replace it with
-            two thin ones. Or you can give up on this model and train a smaller one to
-            imitate it.</p>
-            <p>Today you do all four by hand, on examples small enough to check in your
-            head, because every one of them has a trap in it that only shows up when the
-            numbers are small enough to see.</p>
-            <p>The lab runs in the order you would really work in, cheapest first. So the
-            very first thing you try is going to work, the file will shrink by three
-            quarters before lunch, and the doorbell will be exactly as slow as it was
-            yesterday. Most of the lab happens after that.</p>
+            <p>So the model has to get smaller. Nobody is going to post a bigger doorbell
+            to every customer who already bought one.</p>
+            <p>And notice that the model is not broken. It is a good model on a small
+            machine. In Week 7 and Week 8 the problem was the data, and you fixed it. This
+            is a different problem, and it usually turns up last, often in the week before
+            launch, in front of somebody who has already promised a date.</p>
+            <p>There are four ways to make a model cheaper to run:</p>
+            <ul>
+              <li>write each of its numbers using fewer bits</li>
+              <li>delete the numbers that were not doing much</li>
+              <li>swap one big grid of numbers for two small ones</li>
+              <li>train a smaller model to copy this one</li>
+            </ul>
+            <p>You will try all four today, on numbers small enough to work out in your
+            head. Each one has a trap in it, and the traps only show up when the numbers are
+            small enough to see.</p>
+            <p>The lab goes in the order you would really work in, cheapest first. So the
+            first thing you try will work. The file drops from 120 MB to 30 MB before
+            lunch. And the doorbell stays exactly as slow as it was yesterday. Most of
+            today happens after that.</p>
           </div>
           <aside class="w9-aside">
             <h4>By the end you can</h4>
             <ol>
-              <li>Work out a model's size from its weights and its format.</li>
+              <li>Work out how big a model is from its weights and its format.</li>
               <li>Say why a smaller model is not automatically a faster one.</li>
-              <li>Shrink a weight by hand and say which of the two errors you hit.</li>
-              <li>Prune a grid and work out what the sparsity really saved.</li>
-              <li>Pick a rank for a split layer, and spot the rank that saves
+              <li>Shrink a weight by hand, and say which of the two errors you hit.</li>
+              <li>Delete weights from a grid and work out what that really saved.</li>
+              <li>Pick a size for a split layer, and spot the size that saves
               nothing.</li>
-              <li>Say what a big model's hesitation teaches a small one.</li>
-              <li>Choose a method for a real device and name what you would measure.</li>
+              <li>Say what a big model's unsure answers teach a small one.</li>
+              <li>Pick a method for a real device, and say what you would measure.</li>
             </ol>
             <div class="meta">
               <div><dt>Time</dt><dd>about 45 min</dd></div>
@@ -408,22 +421,25 @@ def _(mo):
 def _(mo):
     mo.md(
         r"""
-    Three numbers stand between you and shipping, and only one of them can be settled
-    without touching the device. Start there.
+    You have three things to fix, and only one of them can be worked out on paper. Start
+    with that one.
 
-    A model is a list of numbers. The file it lives in is as big as the count of those
-    numbers multiplied by the room each one takes up. Your doorbell model holds about 30
-    million weights, and training produced them in the usual format, FP32, which spends 4
-    bytes on every one.
+    A model is a list of numbers. Each number is a weight, and the model learned its value
+    during training. The size of the file is just how many weights there are, times how
+    much room each one takes.
 
-    Thirty million times four bytes is 120 MB, which is where the number in the brief came
-    from.
+    Your doorbell model has about 30 million weights. Training wrote them in the normal
+    format, called FP32, which uses 4 bytes per weight.
 
-    Nothing forces you to keep them in FP32. FP16 writes the same weight in 2 bytes, INT8
-    in a single byte, INT4 in half a byte. The model does not change, the weights do not
-    move, you simply write them down differently and the file is a different size.
+    So: 30 million weights, 4 bytes each, which comes to 120 MB. That is where the number
+    on the first page came from.
 
-    Before you work out what that gets you, commit to a guess.
+    They do not have to stay in FP32. There are shorter ways to write a number down. FP16
+    uses 2 bytes, INT8 uses 1 byte, and INT4 uses half a byte. The model does not change
+    and the weights do not move. You write the same numbers in a shorter form, and the file
+    gets smaller.
+
+    Before you work out how much smaller, make a guess.
     """
     )
     return
