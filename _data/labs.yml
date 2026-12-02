@@ -151,7 +151,7 @@
   status: available
   kind: notebook
   topic: 'Data Selection'
-  due: '2026-10-28'
+  due: '2026-10-21'
   estimated_minutes: 45
   url: /labs/week_07/
   summary: >
@@ -176,7 +176,7 @@
   status: available
   kind: notebook
   topic: 'Data Augmentation and Synthetic Data'
-  due: '2026-11-04'
+  due: '2026-10-28'
   estimated_minutes: 45
   url: /labs/week_08/
   summary: >
@@ -193,4 +193,30 @@
     - 'Work out what one usable generated example costs you.'
     - 'Say why a realistic picture can still ruin a model.'
     - 'Find the bottleneck in a training pipeline, and know what will not fix it.'
+
+- id: week_09
+  number: 9
+  week: 9
+  slug: week_09
+  title: 'Too Big for the Doorbell'
+  status: available
+  kind: notebook
+  topic: 'Model Compression'
+  due: '2026-12-02'
+  estimated_minutes: 45
+  url: /labs/week_09/
+  summary: >
+    The model finally works. It is 120 MB and takes 85 ms a frame, and the doorbell has
+    room for 40 MB and needs an answer in 45 ms. There are four ways to make a model
+    smaller and they all break it slightly, so you try each one on numbers small enough to
+    check by hand. Then you find out why making a model four times smaller does not make
+    it four times faster.
+  objectives:
+    - 'Work out how much room a model needs from its weights and its format.'
+    - 'Say why smaller does not mean faster.'
+    - 'Shrink a weight by hand, and say whether the error came from rounding or clipping.'
+    - 'Prune a weight grid and read off what the sparsity actually saved.'
+    - 'Pick a rank for a split layer, and say when it stops saving anything.'
+    - 'Say what a big model''s unsure answers give a small one.'
+    - 'Choose a method for a real device and say what you would measure.'
 
