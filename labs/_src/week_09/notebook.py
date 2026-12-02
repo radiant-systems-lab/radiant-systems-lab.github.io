@@ -444,22 +444,53 @@ def _(mo):
     Start with the 40 MB. It is the only one of the three you can sort out without leaving
     your desk.
 
-    Open the model up and what you have is a long list of numbers. About thirty million of
-    them. Each one is a weight, and each one got its value during training.
+    ### What is actually in that file
 
-    Every number has to be written down somehow. The usual way is a format called FP32,
-    which spends 4 bytes on each weight. Thirty million weights at 4 bytes each is 120 MB,
-    and almost all of your 120 MB is exactly that. The file is mostly just the weights.
+    When the camera takes a frame, it hands the model a grid of numbers, one per pixel,
+    each saying how bright that pixel is. The model has to turn the whole grid into a
+    single answer: person, or no person.
 
-    FP32 is not the only way to write a number down. FP16 uses 2 bytes for the same weight.
-    INT8 uses one. INT4 uses half. Same model, same thirty million weights, written in a
-    shorter hand.
+    It does that by multiplying. Every pixel gets multiplied by some number, the results
+    are added up, that total gets multiplied by more numbers in the next layer, and so on
+    until one number comes out of the end. A high number means person.
 
-    Shorter hand loses detail, though. A weight of 0.7183 comes back as 0.72, and you have
-    to decide whether you can live with that. Part 4 is where you find out. Today the only
-    question is how much room it saves.
+    Those multipliers are the weights, and they are the entire model. Training was the
+    search for good values to put in them. Once training stops, nothing is left but the
+    numbers it found, sitting in a file, waiting for the next frame to multiply.
 
-    Have a guess before you drag anything.
+    Thirty million of them sounds like a lot for one yes-or-no answer. The count comes from
+    the layers, because every input in a layer connects to every output, so a single layer
+    with a thousand of each already needs a thousand times a thousand weights.
+
+    ### What a number costs to write down
+
+    A weight is a value like 0.7183, and a computer stores it as bits. A bit is one switch
+    that is either on or off, nothing more.
+
+    Give a weight 32 switches and there are about four billion on-off patterns to choose
+    from, which is plenty to record 0.7183 and a huge range of values around it. Thirty-two
+    switches is 4 bytes, and that arrangement has a name, FP32. It is what training hands
+    you by default.
+
+    Thirty million weights at 4 bytes each is 120 MB, and that is your file. Almost all of
+    it is weights, plus a little bookkeeping about how the layers are wired together.
+
+    ### Spending fewer switches
+
+    Nothing says a weight has to have 32 switches. Give it 16 and the format is called
+    FP16, which is 2 bytes. Give it 8 and you have INT8, one byte. Give it 4 and you have
+    INT4, half a byte.
+
+    Same model either way. Same thirty million weights, same multiplications, same wiring.
+    Each weight is simply recorded using fewer switches.
+
+    Fewer switches means fewer values you can tell apart. Eight of them gives you 256
+    values and no more, so 0.7183 has to be rounded to whichever of those 256 sits nearest,
+    which might be 0.72. Your weight has changed, and the model's answers change with it.
+    Part 4 is where you find out by how much.
+
+    Today the only question is how much room this saves. Have a guess before you drag
+    anything.
     """
     )
     return
